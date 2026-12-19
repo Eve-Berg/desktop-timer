@@ -22,15 +22,21 @@ DIGITS = {
 
 
 def setup_window():
-    """Подгоняет окно под графику и ставит его над панелью задач (классическая консоль Windows)."""
+    """Ставит окно над панелью задач. В классической консоли ещё и подгоняет размер."""
     if sys.platform != "win32":
         return
-    os.system("mode con: cols=52 lines=16")  # размер окна: 52 символа в ширину, 16 строк
     try:
         import ctypes
         from ctypes import wintypes
-        user32 = ctypes.windll.user32
-        hwnd = ctypes.windll.kernel32.GetConsoleWindow()
+        user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
+        kernel32.GetConsoleWindow.restype = wintypes.HWND
+        user32.GetAncestor.restype = wintypes.HWND
+        hwnd = kernel32.GetConsoleWindow()
+        if os.environ.get("WT_SESSION"):
+            # Windows Terminal: размер задаёт ярлык (--size), а настоящее окно - владелец скрытого окна консоли
+            hwnd = user32.GetAncestor(hwnd, 3)
+        else:
+            os.system("mode con: cols=52 lines=16")  # классическая консоль: 52 символа, 16 строк
         work, win = wintypes.RECT(), wintypes.RECT()
         user32.SystemParametersInfoW(48, 0, ctypes.byref(work), 0)  # рабочая область без панели задач
         user32.GetWindowRect(hwnd, ctypes.byref(win))
