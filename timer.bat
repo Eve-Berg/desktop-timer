@@ -1,7 +1,7 @@
 @echo off & chcp 65001 >nul & python -x "%~f0" & pause & exit /b
 # Консольный таймер. Двойной клик -> ввести минуты -> Enter.
 # Первая строка запускает Python на этом же файле, дальше обычный Python-код.
-import os, time
+import os, sys, time
 
 os.system("")  # включает цвета в консоли Windows
 
@@ -19,6 +19,27 @@ DIGITS = {
     "8": "###/#.#/###/#.#/###", "9": "###/#.#/###/..#/###",
     ":": "./#/././#/.",
 }
+
+
+def setup_window():
+    """Подгоняет окно под графику и ставит его над панелью задач (классическая консоль Windows)."""
+    if sys.platform != "win32":
+        return
+    os.system("mode con: cols=52 lines=16")  # размер окна: 52 символа в ширину, 16 строк
+    try:
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.windll.user32
+        hwnd = ctypes.windll.kernel32.GetConsoleWindow()
+        work, win = wintypes.RECT(), wintypes.RECT()
+        user32.SystemParametersInfoW(48, 0, ctypes.byref(work), 0)  # рабочая область без панели задач
+        user32.GetWindowRect(hwnd, ctypes.byref(win))
+        w, h = win.right - win.left, win.bottom - win.top
+        x = work.right - w   # у правого края экрана; по центру: (work.left + work.right - w) // 2
+        y = work.bottom - h  # прямо над панелью задач
+        user32.SetWindowPos(hwnd, 0, x, y, 0, 0, 0x0001 | 0x0004)  # только сдвинуть, размер не менять
+    except Exception:
+        pass  # не получилось - окно просто останется где было
 
 
 def color(text, rgb):
@@ -66,6 +87,7 @@ def draw(left, total):
     print("\033[H" + "\033[K\n".join(lines) + "\033[K\033[J", flush=True)
 
 
+setup_window()
 total = int(ask_minutes() * 60)
 end = time.monotonic() + total
 print("\033[2J\033[?25l")  # очистить экран и спрятать курсор
