@@ -28,14 +28,33 @@ def ask_minutes():
 
 
 def alarm():
-    """Системный звук Windows (3 раза); на других ОС - обычный bell."""
-    try:
+    """Системный звук 3 раза: Windows - winsound, Linux/macOS - первый найденный плеер, иначе bell."""
+    import shutil
+    import subprocess
+    import sys
+
+    if sys.platform.startswith("win"):
         import winsound
         for _ in range(3):
             winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
             time.sleep(0.8)
-    except ImportError:
-        print("\a", end="")
+        return
+
+    players = [
+        ["paplay", "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"],
+        ["pw-play", "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"],
+        ["canberra-gtk-play", "-i", "alarm-clock-elapsed"],
+        ["aplay", "-q", "/usr/share/sounds/alsa/Front_Center.wav"],
+        ["afplay", "/System/Library/Sounds/Glass.aiff"],  # macOS
+    ]
+    for cmd in players:
+        if shutil.which(cmd[0]):
+            for _ in range(3):
+                subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+    for _ in range(3):  # запасной вариант - звонок терминала
+        print("\a", end="", flush=True)
+        time.sleep(0.5)
 
 
 try:
