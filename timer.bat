@@ -1,25 +1,30 @@
-@echo off & chcp 65001 >nul & python -x "%~f0" %* & pause & exit /b
+@echo off & chcp 65001 >nul & python -x "%~f0" & pause & exit /b
 # ============================================================
 #  timer.bat - консольный таймер обратного отсчёта
-#  Использование:
-#      timer.bat        - 5 минут (по умолчанию)
-#      timer.bat 25     - 25 минут (можно дробные: 0.5 = 30 сек)
+#  Запуск: двойной клик по файлу, ввести минуты, нажать Enter.
 #  Требуется: Python в PATH.
 #  Как устроен файл: первая строка - команда для cmd, она запускает
 #  Python на этом же файле (ключ -x пропускает первую строку),
 #  всё остальное - обычный Python-код.
 # ============================================================
-import sys
 import time
 
-# Минуты берём из аргумента, по умолчанию 5
-try:
-    minutes = float(sys.argv[1]) if len(sys.argv) > 1 else 5
-except ValueError:
-    sys.exit("Укажите время в минутах числом, например: timer.bat 25")
+DEFAULT_MINUTES = 5
 
-total = int(minutes * 60)
-print(f"Таймер запущен: {minutes:g} мин. Для отмены нажмите Ctrl+C.\n")
+
+def ask_minutes():
+    """Спрашиваем время, пока не введут число. Пустой ввод = значение по умолчанию."""
+    while True:
+        raw = input(f"Сколько минут? (Enter = {DEFAULT_MINUTES}): ").strip().replace(",", ".")
+        if not raw:
+            return float(DEFAULT_MINUTES)
+        try:
+            value = float(raw)
+            if value > 0:
+                return value
+        except ValueError:
+            pass
+        print("  Введите положительное число, например 25 или 0.5\n")
 
 
 def alarm():
@@ -34,7 +39,9 @@ def alarm():
 
 
 try:
-    end = time.monotonic() + total  # считаем по часам, а не по sleep - без накопления ошибки
+    minutes = ask_minutes()
+    print(f"\nТаймер запущен: {minutes:g} мин. Для отмены нажмите Ctrl+C.\n")
+    end = time.monotonic() + int(minutes * 60)  # считаем по часам, а не по sleep
     while True:
         left = max(0, round(end - time.monotonic()))
         h, rest = divmod(left, 3600)
@@ -46,5 +53,5 @@ try:
         time.sleep(0.2)
     print("\n\n  Время вышло!")
     alarm()
-except KeyboardInterrupt:
+except (KeyboardInterrupt, EOFError):
     print("\n\n  Отменено.")
