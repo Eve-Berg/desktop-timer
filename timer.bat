@@ -1,28 +1,50 @@
-@echo off
-REM ============================================================
-REM  timer.bat - консольный таймер обратного отсчёта
-REM  Использование:
-REM      timer.bat        - таймер на 5 минут (по умолчанию)
-REM      timer.bat 25     - таймер на 25 минут
-REM  Требуется: Python в PATH (проверка: python --version)
-REM ============================================================
+@echo off & chcp 65001 >nul & python -x "%~f0" %* & pause & exit /b
+# ============================================================
+#  timer.bat - консольный таймер обратного отсчёта
+#  Использование:
+#      timer.bat        - 5 минут (по умолчанию)
+#      timer.bat 25     - 25 минут (можно дробные: 0.5 = 30 сек)
+#  Требуется: Python в PATH.
+#  Как устроен файл: первая строка - команда для cmd, она запускает
+#  Python на этом же файле (ключ -x пропускает первую строку),
+#  всё остальное - обычный Python-код.
+# ============================================================
+import sys
+import time
 
-REM Переключаем консоль на UTF-8, чтобы корректно отображалась кириллица
-chcp 65001 >nul
+# Минуты берём из аргумента, по умолчанию 5
+try:
+    minutes = float(sys.argv[1]) if len(sys.argv) > 1 else 5
+except ValueError:
+    sys.exit("Укажите время в минутах числом, например: timer.bat 25")
 
-REM Берём количество минут из первого аргумента; если не задан - 5
-set "MINUTES=%~1"
-if "%MINUTES%"=="" set "MINUTES=5"
+total = int(minutes * 60)
+print(f"Таймер запущен: {minutes:g} мин. Для отмены нажмите Ctrl+C.\n")
 
-echo Таймер запущен: %MINUTES% мин. Для отмены нажмите Ctrl+C.
 
-REM Однострочник Python:
-REM   1) range(минуты*60, -1, -1) - секунды от начала до нуля
-REM   2) (t//60, t%60)            - разбиваем секунды на минуты и секунды
-REM   3) print(..., end='\r')     - перезаписываем одну и ту же строку
-REM   4) time.sleep(1)            - пауза в одну секунду
-REM   5) '\a'                     - системный звуковой сигнал в конце
-python -c "import time,sys;[print(f'\r{m:02d}:{s:02d}',end='',flush=True) or time.sleep(1) for m,s in ((t//60,t%60) for t in range(int(sys.argv[1])*60,-1,-1))];print('\a\nГотово!')" %MINUTES%
+def alarm():
+    """Системный звук Windows (3 раза); на других ОС - обычный bell."""
+    try:
+        import winsound
+        for _ in range(3):
+            winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+            time.sleep(0.8)
+    except ImportError:
+        print("\a", end="")
 
-REM Не закрываем окно сразу, чтобы увидеть результат
-pause
+
+try:
+    end = time.monotonic() + total  # считаем по часам, а не по sleep - без накопления ошибки
+    while True:
+        left = max(0, round(end - time.monotonic()))
+        h, rest = divmod(left, 3600)
+        m, s = divmod(rest, 60)
+        # \r возвращает курсор в начало строки - отсчёт обновляется на месте
+        print(f"\r  Осталось: {h:02d}:{m:02d}:{s:02d}  ", end="", flush=True)
+        if left == 0:
+            break
+        time.sleep(0.2)
+    print("\n\n  Время вышло!")
+    alarm()
+except KeyboardInterrupt:
+    print("\n\n  Отменено.")
