@@ -5,8 +5,10 @@ import os, time
 
 os.system("")  # включает цвета в консоли Windows
 
-PINK, BLUE = (255, 182, 213), (160, 215, 255)  # градиент: светло-розовый -> светло-голубой
-BAR = 40                                       # длина прогресс-бара
+GREEN = (80, 200, 130)    # благородный зелёный - времени больше половины
+BLUE = (160, 215, 255)    # светло-голубой - осталось меньше половины
+PINK = (255, 182, 213)    # светло-розовый - осталось меньше 20%
+BAR = 40                  # длина прогресс-бара
 
 # Цифры 3x5: "#" - закрашено, "." - пусто, "/" - конец строки
 DIGITS = {
@@ -19,10 +21,9 @@ DIGITS = {
 }
 
 
-def color(text, t):
-    """Красит текст: t=0 - розовый, t=1 - голубой."""
-    r, g, b = (round(p + (q - p) * t) for p, q in zip(PINK, BLUE))
-    return f"\033[38;2;{r};{g};{b}m{text}\033[0m"
+def color(text, rgb):
+    """Красит текст в цвет rgb = (R, G, B)."""
+    return "\033[38;2;%d;%d;%dm%s\033[0m" % (*rgb, text)
 
 
 def big(text):
@@ -51,16 +52,16 @@ def alarm():
 
 
 def draw(left, total):
-    done = 1 - left / total                       # сколько уже прошло (0..1)
-    digits = big(f"{left // 60:02d}:{left % 60:02d}")
-    filled = round(BAR * done)
-    bar = "".join(color("█", i / BAR) for i in range(filled)) + "░" * (BAR - filled)
+    remaining = left / total                      # сколько времени осталось (1..0)
+    tint = GREEN if remaining > 0.5 else BLUE if remaining > 0.2 else PINK
+    filled = round(BAR * (1 - remaining))
+    bar = color("█" * filled, tint) + "░" * (BAR - filled)
 
-    lines = ["", "  " + color("⏱  ТАЙМЕР", 0.5), ""]
-    lines += ["  " + color(row, i / 4) for i, row in enumerate(digits)]  # цвет меняется сверху вниз
-    lines += ["", f"  {bar} {color(f'{done:.0%}', done)}"]
+    lines = ["", "  " + color("⏱  ТАЙМЕР", tint), ""]
+    lines += ["  " + color(row, tint) for row in big(f"{left // 60:02d}:{left % 60:02d}")]
+    lines += ["", f"  {bar} {color(f'{1 - remaining:.0%}', tint)}"]
     if left == 0:
-        lines += ["", "  " + color("★  ВРЕМЯ ВЫШЛО!  ★", 0.5)]
+        lines += ["", "  " + color("★  ВРЕМЯ ВЫШЛО!  ★", tint)]
     # \033[H - курсор в начало экрана, чтобы рисовать поверх без мигания
     print("\033[H" + "\033[K\n".join(lines) + "\033[K\033[J", flush=True)
 
