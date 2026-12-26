@@ -31,8 +31,8 @@ An empty answer starts a 5-minute timer.
 
 The window is placed in the bottom-right corner, just above the taskbar. This works best through a shortcut:
 
-1. Keep `timer.bat`, `timer.ico` and `create_shortcut.bat` in one folder.
-2. Run `create_shortcut.bat`. It creates `Timer.lnk` with a stopwatch icon.
+1. Keep `timer.bat`, `timer.ico`, `candle.bat`, `candle.ico` and `create_shortcut.bat` in one folder.
+2. Run `create_shortcut.bat`. It creates `Timer.lnk` (stopwatch icon) and `Candle.lnk` (candle icon).
 3. Start the timer through `Timer.lnk`. In Windows Terminal it opens a new window sized 52 x 16 characters.
 
 If you start `timer.bat` directly, the window is still moved above the taskbar, but its size is left unchanged.
@@ -47,6 +47,8 @@ Double-click `candle.bat` and enter the number of minutes.
 - Drag a candle with the left mouse button. The right mouse button shows the time left and a **Close** item.
 
 The candle window has no console, so if something goes wrong the error is shown in a message box.
+
+For a desktop icon, run `create_shortcut.bat` (see above): it also creates `Candle.lnk` with a candle icon.
 
 ## Customizing
 
